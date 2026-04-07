@@ -434,3 +434,6 @@ $RECYCLE.BIN/
 *.lnk
 
 *.zip
+
+#Workplace
+src/not_needed_files/
