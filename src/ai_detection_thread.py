@@ -100,6 +100,9 @@ class AI_detection_thread(threading.Thread):
                         self.y = y
                         self.z = z
                         self.gesture = gesture_name
+            else:
+                with self.lock:
+                    self.gesture = "None"
 
             # Optional: show camera
             cv2.imshow("AI Thread", frame)
