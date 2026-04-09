@@ -11,7 +11,7 @@ if __name__ == "__main__":
     try:
         while True:
             x, y, z, gesture = ai_thread.get_data()
-            print(f"x={x}, y={y}, gesture={gesture}")
+            print(f"x={x}, y={y}, z={z}, gesture={gesture}")
             time.sleep(0.5)
 
     except KeyboardInterrupt:
