@@ -2,6 +2,7 @@ import threading
 import cv2
 import mediapipe as mp
 import math
+import time
 
 from mediapipe.tasks.python import vision
 from mediapipe.tasks.python.core.base_options import BaseOptions
@@ -32,6 +33,9 @@ class AI_detection_thread(threading.Thread):
         gesture : string
             the last seen gesture
 
+        h : float
+            interval time, desired fps
+
         lock : RLock
             lock to keep it thread safe
         running : bool
@@ -49,6 +53,8 @@ class AI_detection_thread(threading.Thread):
         self.y = 0
         self.z = 0
         self.gesture = None
+
+        self.h = 1/30
 
         #Locks so no race conditions
         self.lock = threading.RLock()
@@ -68,9 +74,11 @@ class AI_detection_thread(threading.Thread):
 
         cap = cv2.VideoCapture(0)
 
-        #OBS need to add time so it sleeps if it is too fast for each frame! Or if we want to do 10 fps instead of 30 etc
 
         while self.running and cap.isOpened():
+
+            t = time.time()
+
             success, frame = cap.read()
             if not success:
                 continue
@@ -108,6 +116,11 @@ class AI_detection_thread(threading.Thread):
             cv2.imshow("AI Thread", frame)
             if cv2.waitKey(1) & 0xFF == 27:
                 break
+
+            t = t + self.h
+            duration = t - time.time()
+            if duration > 0:
+                time.sleep(duration)
 
         cap.release()
         cv2.destroyAllWindows()
