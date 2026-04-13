@@ -5,7 +5,7 @@ import time
 
 if __name__ == "__main__":
 
-    ai_thread = ai.AI_detection_thread()
+    ai_thread = ai.AI_detection_thread() # ai.AI_detection_thread("ip_address")
     ai_thread.start()
 
     try:

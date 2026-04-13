@@ -17,10 +17,13 @@ class AI_detection_thread(threading.Thread):
     ai model to detect hand position in x and y (image coordinates) and z. 
     The z value is calculated by taking two same points on the hand and calculate the distance and normalize it.
 
+    There is a function to connect to a camera through the network by using the App IP Webcam on playstore. 
+    Set variable ip to the same ip as the one given in the app. So set up the camera server first!
+
     """
 
 
-    def __init__(self):
+    def __init__(self, ip : str = None):
         """
         Parameters
         ----------
@@ -40,7 +43,8 @@ class AI_detection_thread(threading.Thread):
             lock to keep it thread safe
         running : bool
             to keep running
-        
+        ip : str
+            default None. If None - uses built in camera. Otherwise a string given by the app IP Webcam and will automatically connect to the camera
         recognizer : Any
             the ai model
         """
@@ -60,6 +64,8 @@ class AI_detection_thread(threading.Thread):
         self.lock = threading.RLock()
         self.running = True
 
+        self.ip = ip
+
         # Load model
         options_gesture = GestureRecognizerOptions(
             base_options=BaseOptions(model_asset_path="src/AI_models/gesture_recognizer.task"),
@@ -72,7 +78,13 @@ class AI_detection_thread(threading.Thread):
     def run(self):
         print("AI thread started")
 
-        cap = cv2.VideoCapture(0)
+
+        if (self.ip != None):
+            cap = cv2.VideoCapture(f"http://{self.ip}:8080/video")
+            print(f"http://{self.ip}:8080/video")
+        else:
+            cap = cv2.VideoCapture(0)
+
 
 
         while self.running and cap.isOpened():
