@@ -1,6 +1,13 @@
 import threading
 import cv2
 import mediapipe as mp
+import numpy as np
+
+# Need to download mediapipe as pip install mediapipe==0.10.14 instead (older version?)
+mp_drawing = mp.solutions.drawing_utils
+mp_hands = mp.solutions.hands
+from mediapipe.framework.formats import landmark_pb2
+
 import math
 import time
 
@@ -58,6 +65,10 @@ class AI_detection_thread(threading.Thread):
         self.z = 0
         self.gesture = None
 
+        # TESTING
+        #self.z_min = float("inf")
+        #self.z_max = float("-inf")
+
         self.h = 1/30
 
         #Locks so no race conditions
@@ -101,6 +112,25 @@ class AI_detection_thread(threading.Thread):
             result_gesture = self.recognizer.recognize(mp_image)
 
             if result_gesture.gestures and result_gesture.hand_landmarks:
+                
+                # Visualizing joints and joint connections
+                for hand_landmarks in result_gesture.hand_landmarks:
+                    landmark_list = landmark_pb2.NormalizedLandmarkList()
+
+                    for lm in hand_landmarks:
+                        landmark_list.landmark.add(
+                            x=lm.x,
+                            y=lm.y,
+                            z=lm.z
+                        )
+
+                    mp_drawing.draw_landmarks(
+                        frame,
+                        landmark_list,
+                        mp_hands.HAND_CONNECTIONS
+                    )
+
+                
                 gestures = result_gesture.gestures[0]
                 if gestures:
                     top = gestures[0]
@@ -145,6 +175,77 @@ class AI_detection_thread(threading.Thread):
     def stop(self):
         self.running = False
 
+    def project(p, a, b): # TESTING
+        a = np.array(a)
+        b = np.array(b)
+        p = np.array(p)
+
+        ab = b - a
+        ab = ab / (np.linalg.norm(ab) + 1e-6)
+
+        return np.dot(p - a, ab)
+    
+    """def compute_depth(self, hand_landmarks, h, w):
+
+        pts = np.array([(lm.x * w, lm.y * h) for lm in hand_landmarks], dtype=np.float32)
+
+        # 2D image points (MCP + wrist)
+        image_points = np.array([
+            pts[0],   # wrist
+            pts[5],   # index MCP
+            pts[9],   # middle MCP
+            pts[13],  # ring MCP
+            pts[17],  # pinky MCP
+        ], dtype=np.float32)
+
+        # Simple 3D hand model (relative structure only)
+        model_points = np.array([
+            [0, 0, 0],      # wrist
+            [-1, 1, 0],     # index MCP
+            [0, 1, 0],      # middle MCP
+            [1, 1, 0],      # ring MCP
+            [2, 1, 0],      # pinky MCP
+        ], dtype=np.float32)
+
+        fx = fy = w
+        cx = w / 2
+        cy = h / 2
+
+        camera_matrix = np.array([
+            [fx, 0, cx],
+            [0, fy, cy],
+            [0,  0,  1]
+        ], dtype=np.float32)
+
+        dist_coeffs = np.zeros((4, 1))
+
+        success, rvec, tvec = cv2.solvePnP(
+            model_points,
+            image_points,
+            camera_matrix,
+            dist_coeffs,
+            flags=cv2.SOLVEPNP_ITERATIVE
+        )
+
+        if not success:
+            return None
+
+        # THIS is your depth
+        z = tvec[2][0]
+
+        self.z_min = min(self.z_min, z)
+        self.z_max = max(self.z_max, z)
+
+        z_norm = self.normalize_depth(z)
+
+        return z_norm """
+    
+    def normalize_depth(self, z):
+        if self.z_max - self.z_min < 1e-6:
+            return 0.0  # not enough data yet
+
+        z_norm = (z - self.z_min) / (self.z_max - self.z_min)
+        return max(0.0, min(1.0, z_norm))
 
     def compute_depth(self, hand_landmarks, h, w):
         # WRIST = 0, MIDDLE_FINGER_MCP = 9
@@ -152,7 +253,7 @@ class AI_detection_thread(threading.Thread):
         p2 = hand_landmarks[9]
 
         min_dist = 50
-        max_dist = 300
+        max_dist = 200
 
         x1, y1 = p1.x * w, p1.y * h
         x2, y2 = p2.x * w, p2.y * h
@@ -164,7 +265,7 @@ class AI_detection_thread(threading.Thread):
         z = (dist - min_dist) / (max_dist - min_dist)   # normalize
         z = max(0, min(1, z))          # clamp
 
-        return z
+        return z 
     
 
     

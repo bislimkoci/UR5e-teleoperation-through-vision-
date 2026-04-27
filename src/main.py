@@ -1,3 +1,6 @@
+import os
+print("CWD:", os.getcwd())
+
 import ai_detection_thread as ai
 import time
 
