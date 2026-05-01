@@ -3,11 +3,6 @@ import cv2
 import mediapipe as mp
 import numpy as np
 
-# Need to download mediapipe as pip install mediapipe==0.10.14 instead (older version?)
-mp_drawing = mp.solutions.drawing_utils
-mp_hands = mp.solutions.hands
-from mediapipe.framework.formats import landmark_pb2
-
 import math
 import time
 
@@ -97,7 +92,6 @@ class AI_detection_thread(threading.Thread):
             cap = cv2.VideoCapture(0)
 
 
-
         while self.running and cap.isOpened():
 
             t = time.time()
@@ -113,24 +107,7 @@ class AI_detection_thread(threading.Thread):
 
             if result_gesture.gestures and result_gesture.hand_landmarks:
                 
-                # Visualizing joints and joint connections
-                for hand_landmarks in result_gesture.hand_landmarks:
-                    landmark_list = landmark_pb2.NormalizedLandmarkList()
-
-                    for lm in hand_landmarks:
-                        landmark_list.landmark.add(
-                            x=lm.x,
-                            y=lm.y,
-                            z=lm.z
-                        )
-
-                    mp_drawing.draw_landmarks(
-                        frame,
-                        landmark_list,
-                        mp_hands.HAND_CONNECTIONS
-                    )
-
-                
+                                
                 gestures = result_gesture.gestures[0]
                 if gestures:
                     top = gestures[0]
@@ -138,6 +115,9 @@ class AI_detection_thread(threading.Thread):
 
                     # Get position from middle of the hand landmark
                     hand_landmarks = result_gesture.hand_landmarks[0]
+
+                    self.draw_hand(frame, hand_landmarks)
+
                     h, w, _ = frame.shape
                     x = hand_landmarks[9].x
                     y = hand_landmarks[9].y
@@ -185,7 +165,8 @@ class AI_detection_thread(threading.Thread):
 
         return np.dot(p - a, ab)
     
-    """def compute_depth(self, hand_landmarks, h, w):
+
+    def compute_depth_linnea(self, hand_landmarks, h, w):
 
         pts = np.array([(lm.x * w, lm.y * h) for lm in hand_landmarks], dtype=np.float32)
 
@@ -238,7 +219,7 @@ class AI_detection_thread(threading.Thread):
 
         z_norm = self.normalize_depth(z)
 
-        return z_norm """
+        return z_norm
     
     def normalize_depth(self, z):
         if self.z_max - self.z_min < 1e-6:
@@ -246,6 +227,38 @@ class AI_detection_thread(threading.Thread):
 
         z_norm = (z - self.z_min) / (self.z_max - self.z_min)
         return max(0.0, min(1.0, z_norm))
+    
+
+    def draw_hand(self, frame, hand_landmarks):
+        h, w, _ = frame.shape
+
+        # Convert landmarks to pixel coordinates
+        points = []
+        for lm in hand_landmarks:
+            px = int(lm.x * w)
+            py = int(lm.y * h)
+            points.append((px, py))
+
+            # Draw each point
+            cv2.circle(frame, (px, py), 4, (0, 255, 0), -1)
+
+        # Define hand connections (same as MediaPipe)
+        connections = [
+            # Thumb
+            (0,1),(1,2),(2,3),(3,4),
+            # Index
+            (0,5),(5,6),(6,7),(7,8),
+            # Middle
+            (0,9),(9,10),(10,11),(11,12),
+            # Ring
+            (0,13),(13,14),(14,15),(15,16),
+            # Pinky
+            (0,17),(17,18),(18,19),(19,20)
+        ]
+
+        # Draw lines
+        for start, end in connections:
+            cv2.line(frame, points[start], points[end], (255, 0, 0), 2)
 
     def compute_depth(self, hand_landmarks, h, w):
         # WRIST = 0, MIDDLE_FINGER_MCP = 9
