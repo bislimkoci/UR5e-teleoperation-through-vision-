@@ -8,7 +8,7 @@ import time
 #Initialize all classes and start each thread accordingly
 
 if __name__ == "__main__":
-    ai_thread = ai.AI_detection_thread("10.8.194.187")
+    ai_thread = ai.AI_detection_thread()
     filter_controller = fc.Filter_regulator_controller_thread(ai_thread)
 
     ai_thread.start()
