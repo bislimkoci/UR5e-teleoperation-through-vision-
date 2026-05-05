@@ -102,4 +102,4 @@ if __name__ == "__main__":
     )
     worker.start()
     
-    moveL(cfg, robot, None, net_data, run=True)
+    mover(cfg, robot, None, net_data, run=True)

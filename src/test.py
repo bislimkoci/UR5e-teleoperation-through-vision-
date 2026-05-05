@@ -88,7 +88,7 @@ if __name__ == "__main__":
             signal.signal(signal.SIGALRM, timeout_handler)
             signal.alarm(10)
 
-            moveL(cfg, robot, T, net_data)
+            mover(cfg, robot, T, net_data)
 
             signal.alarm(0)
             print("fin")

@@ -3,7 +3,8 @@ from smc import getRobotFromConfig
 from smc.util.define_random_goal import getRandomlyGeneratedGoal
 from smc.robots.utils import defineGoalPointCLI
 # from smc.control.cartesian_space.cartesian_space_point_to_point import moveL
-from custom_move import mover
+# from custom_move import mover
+from spline_move import mover
 import threading
 import pinocchio as pin
 import time
@@ -138,5 +139,7 @@ if __name__ == "__main__":
         daemon=True,
     )
     worker.start()
-    
-    mover(cfg, robot, None, net_data, run=True)
+
+    # mover(cfg, robot, None, net_data, run=True)
+
+    mover(cfg, robot, T, net_data)
