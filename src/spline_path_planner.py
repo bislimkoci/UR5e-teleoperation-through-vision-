@@ -55,7 +55,7 @@ class SE3PathGenerator(AbstractPathPlanner[PointsSE3]):
     def computePath(self, start_point):
         start_T = poseArrayToSE3(start_point.copy())
         goal_T = self.net_code.get_updated_goal()
-        goal_T.translation[0] += 3.10
+        goal_T.translation[0] += 0.50
 
         self.path_points.clear()
         self.path_points.append(start_T)

@@ -62,6 +62,10 @@ def controlLoopClik(
     log_item["vs"] = robot.v
     log_item["vs_cmd"] = v_cmd
     log_item["err_norm"] = err_vector_norm.reshape((1,))
+
+    if net_data.stop_flat():
+        breakFlag = True
+
     return breakFlag, save_past_item, log_item
 
 

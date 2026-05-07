@@ -27,10 +27,10 @@ def start():
     return T_start
 
 def mover(cfg, robot, T_start, net_data):
-    T_goal = SE3.Random()
-    T_goal.translation[0] = 3.0
+    # T_goal = SE3.Random()
+    # T_goal.translation[0] = 3.0
     
-    path_generator = SE3PathGenerator(cfg, T_start, T_goal, net_data)
+    path_generator = SE3PathGenerator(cfg, T_start, None, net_data)
     path_generator.runInASideProcess(cfg)
 
     path_points = path_generator.path_points

@@ -31,7 +31,7 @@ class AI_detection_thread_twocameras(threading.Thread):
     def __init__(
         self,
         cam_left: int = 0,
-        cam_right: int = 1,
+        cam_right: int = 4,
         show_camera: bool = True,
         calibration_file: str | None = None
     ):
@@ -106,8 +106,8 @@ class AI_detection_thread_twocameras(threading.Thread):
         print(f"Left camera index: {self.cam_left}")
         print(f"Right camera index: {self.cam_right}")
 
-        cap_left = cv2.VideoCapture(self.cam_left, cv2.CAP_DSHOW)
-        cap_right = cv2.VideoCapture(self.cam_right, cv2.CAP_DSHOW)
+        cap_left = cv2.VideoCapture(self.cam_left, cv2.CAP_V4L2)
+        cap_right = cv2.VideoCapture(self.cam_right, cv2.CAP_V4L2)
 
         self.configure_camera(cap_left)
         self.configure_camera(cap_right)

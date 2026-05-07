@@ -31,7 +31,7 @@ def read_stereo(cap_left, cap_right):
 def main():
     # cheeseboard parameters
     pattern_size = (7, 7)  # inner corners not the number of grids
-    square_size = 0.0185  # not accurate, change data based on the specific general cheeseboard from opencv
+    square_size = 0.025  # not accurate, change data based on the specific general cheeseboard from opencv
     target_pairs = 10  # the number of calibration pairs
 
     # create 3D coordinates of chessboard corners in real world space
@@ -48,8 +48,10 @@ def main():
 
     # camera initialization
     # use DirectShow backend to force open webcam which is older
-    cap_left = cv2.VideoCapture(0, cv2.CAP_DSHOW)
-    cap_right = cv2.VideoCapture(1, cv2.CAP_DSHOW)
+    cap_left = cv2.VideoCapture(0, cv2.CAP_V4L2)
+    cap_right = cv2.VideoCapture(4, cv2.CAP_V4L2)
+    # cap_left = cv2.VideoCapture(0, cv2.CAP_DSHOW)
+    # cap_right = cv2.VideoCapture(1, cv2.CAP_DSHOW)
 
     configure_camera(cap_left)
     configure_camera(cap_right)
@@ -173,7 +175,7 @@ def main():
     cap_right.release()
     cv2.destroyAllWindows()
 
-    if len(objpoints) < 2:
+    if len(objpoints) < target_pairs:
         raise RuntimeError("Too few valid calibration pairs.")
 
     print("Calibrating left camera...")

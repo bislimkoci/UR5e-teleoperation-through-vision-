@@ -166,7 +166,7 @@ class AI_detection_thread(threading.Thread):
         p2 = hand_landmarks[9]
 
         min_dist = 50
-        max_dist = 200
+        max_dist = 150
 
         x1, y1 = p1.x * w, p1.y * h
         x2, y2 = p2.x * w, p2.y * h
