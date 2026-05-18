@@ -85,7 +85,7 @@ class AI_detection_thread(threading.Thread):
     def run(self):
         print("AI thread started")
 
-
+        #Determined where camera source is
         if (self.ip != None):
             cap = cv2.VideoCapture(f"http://{self.ip}:8080/video")
             print(f"http://{self.ip}:8080/video")
@@ -97,13 +97,13 @@ class AI_detection_thread(threading.Thread):
 
             t = time.time()
 
+            #Get the current picture frame and get the result from mediapipe  
             success, frame = cap.read()
             if not success:
                 continue
 
             rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
             mp_image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb_frame)
-
             result_gesture = self.recognizer.recognize(mp_image)
 
             if result_gesture.gestures and result_gesture.hand_landmarks:
@@ -111,14 +111,17 @@ class AI_detection_thread(threading.Thread):
                                 
                 gestures = result_gesture.gestures[0]
                 if gestures:
+                    #Get the gesture name recognized
                     top = gestures[0]
                     gesture_name = top.category_name
 
                     # Get position from middle of the hand landmark
                     hand_landmarks = result_gesture.hand_landmarks[0]
 
+                    #Draw the hand
                     self.draw_hand(frame, hand_landmarks)
 
+                    #Get coordinates of middle of hand
                     h, w, _ = frame.shape
                     x = hand_landmarks[9].x
                     y = hand_landmarks[9].y
@@ -140,6 +143,7 @@ class AI_detection_thread(threading.Thread):
             if cv2.waitKey(1) & 0xFF == 27:
                 break
             
+            #Used so that the thread calculates at consistent times
             t = t + self.h
             duration = t - time.time()
             if duration > 0:
@@ -211,75 +215,3 @@ class AI_detection_thread(threading.Thread):
         for start, end in connections:
             cv2.line(frame, points[start], points[end], (255, 0, 0), 2)
 
-    def project(p, a, b): # TESTING
-        a = np.array(a)
-        b = np.array(b)
-        p = np.array(p)
-
-        ab = b - a
-        ab = ab / (np.linalg.norm(ab) + 1e-6)
-
-        return np.dot(p - a, ab)
-    
-
-    def compute_depth_linnea(self, hand_landmarks, h, w):
-
-        pts = np.array([(lm.x * w, lm.y * h) for lm in hand_landmarks], dtype=np.float32)
-
-        # 2D image points (MCP + wrist)
-        image_points = np.array([
-            pts[0],   # wrist
-            pts[5],   # index MCP
-            pts[9],   # middle MCP
-            pts[13],  # ring MCP
-            pts[17],  # pinky MCP
-        ], dtype=np.float32)
-
-        # Simple 3D hand model (relative structure only)
-        model_points = np.array([
-            [0, 0, 0],      # wrist
-            [-1, 1, 0],     # index MCP
-            [0, 1, 0],      # middle MCP
-            [1, 1, 0],      # ring MCP
-            [2, 1, 0],      # pinky MCP
-        ], dtype=np.float32)
-
-        fx = fy = w
-        cx = w / 2
-        cy = h / 2
-
-        camera_matrix = np.array([
-            [fx, 0, cx],
-            [0, fy, cy],
-            [0,  0,  1]
-        ], dtype=np.float32)
-
-        dist_coeffs = np.zeros((4, 1))
-
-        success, rvec, tvec = cv2.solvePnP(
-            model_points,
-            image_points,
-            camera_matrix,
-            dist_coeffs,
-            flags=cv2.SOLVEPNP_ITERATIVE
-        )
-
-        if not success:
-            return None
-
-        # THIS is your depth
-        z = tvec[2][0]
-
-        self.z_min = min(self.z_min, z)
-        self.z_max = max(self.z_max, z)
-
-        z_norm = self.normalize_depth(z)
-
-        return z_norm
-    
-    def normalize_depth(self, z):
-        if self.z_max - self.z_min < 1e-6:
-            return 0.0  # not enough data yet
-
-        z_norm = (z - self.z_min) / (self.z_max - self.z_min)
-        return max(0.0, min(1.0, z_norm))
