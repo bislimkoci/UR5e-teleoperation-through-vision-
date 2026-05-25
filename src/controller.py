@@ -1,6 +1,8 @@
 import numpy as np
 import math
 
+# main controller class responsible for sending updated movement actions to the robot.
+
 class Controller:
     def __init__(self, net_data, cfg, robot, T):
         self.T = T.copy()
@@ -24,6 +26,7 @@ class Controller:
         self.should_move = False
 
     def safeBounds(self, Tnew):
+        """bounding box for robotic control assuring robot does not collide with table or self"""
         if not hasattr(Tnew, 'translation'):
             print("T type error")
             return False
@@ -41,16 +44,19 @@ class Controller:
         return True
     
     def update_net_data(self, Tnew, ignore_bound=False):
+        """used to synch destination goal for robot over multiple threads. updates goal position"""
         if ignore_bound or self.safeBounds(Tnew):
             self.net_data.set_updated_value(Tnew)
         else:
             print("out of bounds")
     
     def move_manually(self, T):
+        """forced robot movement mostly used for manual calibration"""
         self.T = T
         self.update_net_data(T, True)
 
     def initRobot(self, ai_thread):
+        """robot inishilization for calibrating start position"""
         self.inX = self.T.translation[0]
         self.inY = self.T.translation[1]
         self.inZ = self.T.translation[2]
@@ -62,6 +68,7 @@ class Controller:
         self.should_move = True
 
     def move_robot(self, ai_thread):
+        """constant robot movement updates with lowpass filter and hand gesture controlls"""
         if not self.should_move:
             return
         

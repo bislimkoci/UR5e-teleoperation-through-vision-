@@ -1,3 +1,4 @@
+# Basic data class used to synch two threads
 
 class NetData:
     def __init__(self, value):

@@ -12,7 +12,7 @@ import numpy as np
 import ai_detection_thread_twocameras_Kalman as ai
 
 def calibration(T, control):
-
+    """used for calibrating robot start position and hand center position and starting camera thread"""
     step = 0.05  # movement step in meters
 
     print("Position the robot arm first with (asdw) in horizontal plane and (qe) for up down. Type done when finished.")
@@ -61,21 +61,24 @@ def calibration(T, control):
     control.initRobot(ai_thread)
 
 if __name__ == "__main__":
-    print("start 2")
-
+    # start and load robot config
     cfg = smc.load_config()
     robot = smc.getRobotFromConfig(cfg)
 
     robot._step()
     T = robot.T_w_e.copy()
 
+    # connect to gripper
     robot.connectToGripper()
     robot.openGripper()
 
+    # init thread synch object used to pass data between threads.
     net_data = NetData(T)
 
+    # create controller object responsible for updating robot positions.
     control = Controller(net_data, cfg, robot, T)
     
+    # start a calibration thread given the main loop is needed for robot movement controller
     worker = threading.Thread(
         target=calibration,
         args=(T, control),
@@ -85,4 +88,5 @@ if __name__ == "__main__":
 
     # mover(cfg, robot, None, net_data, run=True)
 
+    # run the robot movement loop used to compute robot movement from current position to goal position
     mover(cfg, robot, T, net_data)

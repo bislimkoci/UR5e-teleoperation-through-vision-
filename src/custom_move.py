@@ -2,16 +2,16 @@ from smc.control.cartesian_space.cartesian_space_config import ConfigCartesianSp
 from smc.bookkeeping.load_config import GlobalConfig
 from smc.control.control_loop_manager import ControlLoopManager
 from smc.robots.interfaces.single_arm_interface import SingleArmInterface
-from smc.control.controller_templates.point_to_point import (
-    EEP2PCtrlLoopTemplate,
-    DualEEP2PCtrlLoopTemplate,
-)
 from smc.control.cartesian_space.ik_solvers import getIKSolver, dampedPseudoinverse
 from functools import partial
 from pinocchio import SE3, log6
 import numpy as np
 from collections import deque
 from typing import Callable
+
+# Module responsible for robot movement.
+# Class copied from SMC with modified tweaks allowing continuous 
+# movement instead of point to point movement.
 
 def controlLoopClik(
     net_data,  
@@ -81,9 +81,6 @@ def mover(
     """
     # assert type(T_w_goal) is SE3
     ik_solver = getIKSolver(cfg.cs, robot)
-    # controlLoop = partial(
-    #     EEP2PCtrlLoopTemplate, ik_solver, T_w_goal, controlLoopClik, cfg, robot
-    # )
     controlLoop = partial(
         controlLoopClik, net_data, ik_solver, T_w_goal, cfg, robot
     )
