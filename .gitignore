@@ -31,10 +31,8 @@ tmp/
 # these rules might exclude image files for figures etc.
 *.ps
 *.eps
-*.pdf
 
 ## Generated if empty string is given at "Please type another file name for output:"
-.pdf
 
 ## Bibliography auxiliary files (bibtex/biblatex/biber):
 *.bbl
@@ -50,7 +48,6 @@ tmp/
 *.synctex(busy)
 *.synctex.gz
 *.synctex.gz(busy)
-*.pdfsync
 
 ## Build tool directories for auxiliary files
 # latexrun
@@ -198,7 +195,6 @@ _minted*
 *.pax
 
 # pdfpcnotes
-*.pdfpc
 
 # sagetex
 *.sagetex.sage

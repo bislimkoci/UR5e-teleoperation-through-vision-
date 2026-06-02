@@ -1,7 +1,0 @@
-# In the template directory we do want the template and class files.
-
-!template.tex
-!template.pdf
-!LTHtwocol.cls
-
-

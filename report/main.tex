@@ -1,0 +1,792 @@
+% !TeX encoding = UTF-8
+
+\documentclass{LTHtwocol} % Use this when you work on your report.
+% \documentclass[final]{LTHtwocol} % Use this for the final version.
+                                   % It will remove page numbers and
+                                   % markers for overfull boxes.
+                                   % There really shouldn't be any of those anyway.
+
+\usepackage[utf8]{inputenc}        
+\usepackage{amsmath,amssymb,graphicx}
+\usepackage{graphicx} % Required for inserting images
+\usepackage{float}
+
+\usepackage{xcolor}
+\usepackage{hyperref} 
+
+\usepackage{pgfgantt}
+
+\hypersetup{
+	colorlinks,
+	linkcolor={red!50!black},
+	citecolor={blue!50!black},
+	urlcolor={blue!80!black}
+}
+
+\usepackage{kantlipsum} % Only for the dummy text. Remove for your own report.
+
+
+\usepackage[backend=biber]{biblatex}
+\addbibresource{referencec.bib}
+
+% Document begins here
+\begin{document}
+\begin{frontmatter}
+\title{Robot Teleoperation of a UR5e Robot} % Title of the project.
+                      % Note that all reports are in English,
+                      %so that our international students can read them.
+
+
+
+\author[sahand]{Sahand Hesar}
+\email[sahand]{sahandhesar@gmail.com}
+
+\author[bislim]{Bislim Koci}
+\email[bislim]{bi5170ko-s@student.lth.se}
+
+\author[axel]{Axel Lundquist}
+\email[axel]{ax1606lu-s@student.lu.se}
+
+\author[jinxiao]{Jinxiao Wan}
+\email[jinxiao]{sharkshark0628@gmail.com}
+
+\author[Linnea]{Linnéa Westlin}
+\email[Linnea]{li2330we-s@student.lth.se}
+
+\begin{abstract}
+    %The abstract should be a 200--250 word compact description of your project. What was the objective? Which methods did you use? What was the (main) result?  
+
+    With the exponentially growing interest and development in AI, computer vision and robotics on a global scale, there are endless real-world situations where these can be combined to be used for industrial applications. One such application is using a camera and computer vision to remotely control a robot arm. Using a webcamera, a hand detection AI model from Google's AI and machine learning framework MediaPipe, and a robotic arm, the user is able to remotely control the robotic arm to pick up and put down a small object at a specific location. Our findings suggest that having a stereo vision method to estimate 3D hand position is much more reliable rather than mono-ocular 3D tracking when using video. This will give the controller much more reliable reference points for the controller, thus making teleoperational robot possible with simple equipment.
+    
+\end{abstract}
+
+\end{frontmatter}
+
+% Stick to the proposed structure below. Add \subsections{} as appropriate.
+% This file compiles on the Automatic Control Department system by typing the
+% following into the terminal (while in the directory of the file, and with all
+% other files belonging to the template untouched):
+% > pdflatex template        
+% > biber template
+% The first line compiles the .tex file. The second line generates the
+% bibliography. Once this is done, you may need to run the first line 1-2
+% additional times, for the system to get all cross references right in the
+% produced pdf output.
+
+\begin{center}
+    \includegraphics[width=0.45\textwidth]{IMG_9682.jpg}
+\end{center}
+
+\noindent \textit{Photograph of the project outcome}
+
+\section{Introduction}
+% Here you introduce the project. What is the background? What project do you aim at solve? References to prior work? If the project makes a positive or negative environmental, or other solitary, impact, describe it here. Are there any ethical considerations? You might want to reference relevant literature, e.g. \cite{openclosed2, Hellerstein2004, Yun2015}. A general \LaTeX\ guide is available at \cite{latexwiki}.
+
+There are many real-life situations in which a complicated physical task has to be executed, but where the environment is not the best for a human to be in. It could be anything from repair-welding an oil rig in the deep ocean, or repairing the outside of a satellite while in space, to performing tasks where nuclear waste is exposed. Programming autonomous robots to do these tasks can be tedious, which is why sometimes teleoperation (i.e. remote control) of the robot is an ideal approach.
+\\
+\\
+\noindent The aim of this project is to remotely control a robotic arm (see Figure \ref{fig:robot} below) using hand movements captured by a camera. Instead of programming the robot to act autonomously, a user can simply move their hand in 3D space and the robot will follow the movement. Additionally, opening the hand to a flat palm will open the robot arm gripper, and a closed fist will close the it. 
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.20\textwidth]{ur5e-a.jpg}
+\caption{The Universal Robots UR5e robot used in the project.}
+\label{fig:robot}
+\end{figure}
+
+\noindent The final goal of the project is to pick up a relatively small object from a table using the remote controlled robot arm.
+\\
+\\
+The robot used in this project is the UR5e. Hand detection is handled by Google's MediaPipe \cite{mediapipeGestureRecognizer} (under Apache License 2.0) a ready to use AI model and control software written in python meaning no computer vision has to be built from scratch nor building the robot control inputs from the ground up.
+
+
+\section{Modeling}
+% Here you present the modeling approach and publish your model. If your model has 63434 parameters, you may not wish to print it in detail. The idea is, however, that another group with your background should be able to reproduce your work -- this goes not only for the modeling aspect.
+
+The system will be modeled in the software Simple Manipulator Control \cite{urSimpleControl}, which is a simulation software provided by the Control department at LTH. The software library serves the main goals of facilitating the development, testing and deployment of model based controllers and is well suited for the project. It also includes a ready-to-use collection of common control strategies and implemented mathematical formulas to control the robot.
+
+The project uses Cartesian teleoperation, where detected hand motion is converted into Cartesian target positions for the robot end-effector. Instead of controlling individual robot joints directly, the operator controls the position of the robot tool in 3D space through hand movement captured by the vision system.
+
+\subsection{Coordinate Mapping}
+
+The coordinates produced by the camera system cannot be directly used as robot commands because the camera coordinate system differs from the robot coordinate system. Therefore, the detected hand coordinates must be transformed before being sent to the robot controller.
+
+The transformed robot target position is represented as
+
+\begin{equation}
+t_{goal} =
+\begin{bmatrix}
+x_r \\
+y_r \\
+z_r
+\end{bmatrix},
+\label{eq:goal}
+\end{equation}
+
+where $(x_r, y_r, z_r)$ are the remapped robot-space coordinates derived from the detected hand position.
+
+To achieve intuitive teleoperation, the axis directions, offsets, and scaling factors were experimentally tuned. Hand displacements were mapped directly to the robot's end-effector. For design simplicity, the camera orientation was fixed, because both the camera and the robot were positioned in the lab facing the same direction, a static orientation served as a consistent reference frame. Consequently, translational hand gestures were translated into proportional robot movements, allowing the end-effector to mirror the operator's actions in both direction and gesture. The orientation of all movements were hard-coded and would need adjusting if camera or robot positions would be oriented differently. Finally, hand movements were scaled down to improve stabilization, minimize noise, and enhance overall control precision.
+
+The robot arm is initialized in a position where it will be operated. Similarly the hand position is initialized centered within the camera view area. Any hand position movement is then tracked and any relative movement of the hand is directly translated to the robots movement offset from the initialized position. To reduce shaking on the robots end gripper and to increase accuracy all relative hand movements are reduced by a scaling factor. Initially, the scaling factor was set high, but it was moved to 0.5 after filters were applied. The means that the operator needs to move the hand twice as far to get the same desired relative movement on the robots end gripper.
+
+\subsection{Cartesian Control}
+
+The robot controller continuously updates the target Cartesian pose of the UR5e end-effector based on the detected hand movement. Continuous goal point is updated allowing the robot to chase the goal point from the current position. This allowed for simple development to achieve the desired effect.
+
+The controller was implemented using the Simple Manipulator Control (SMC) framework, which provides interfaces for robot communication, Cartesian motion control, and simulation. The same controller structure was used both in simulation and on the real robot.
+
+Movement is always done in relation to the gripper of the robot arm. The movement of the gripper is always calculated from the base of the robot arm, as in the origin is located at the base. All movement calculations are based on 3 coordinates for x, y and z coordinates in 3D space and 3 rotation values giving the orientation the end gripper arm should be in.
+
+Movement of the gripper is controlled through the SMC software framework. The controller continuously computes the difference between the current end-effector pose and the target pose in Cartesian space. This difference is represented as a 6-dimensional velocity vector containing three translational components and three rotational components.
+
+\section{System Design}
+% Describe the control or learning system you have designed. Did you build anything? If so, what did you build, and using what production methods. If you built the hardware or were handed it, \emph{a photograph of your gadget is mandatory}. Make sure any figures are referenced from from the text---like this, see Figure~\ref{fig:gadget}---and that they all have a descriptive caption.
+
+The teleoperation system was designed as a modular software architecture consisting of separate computer vision, coordinate processing, and robot control components. The overall system continuously captures hand motion from the camera system, estimates the 3D hand position, processes the coordinates, and sends updated Cartesian target poses to the UR5e robot controller.
+
+The system was developed using a simulation-first workflow. All robot control functionality was first tested in simulation using the Simple Manipulator Control (SMC) framework before deployment on the real robot. This significantly reduced the risk of damaging the robot during development and simplified debugging of the controller logic.
+
+\subsection{Software Architecture}
+
+The project software is divided into several modules:
+
+\begin{itemize}
+    \item \textbf{Hand Detection System:}  
+    A computer vision module implemented using MediaPipe and OpenCV \cite{opencvPython}(under Apache License 2.0). The system detects hand landmarks and hand gestures from live camera images.
+
+    \item \textbf{Stereo Vision System:}  
+    A dual-camera setup used to estimate real 3D hand coordinates through stereo vision and triangulation. This replaced the earlier mono-camera depth estimation approach.
+
+    \item \textbf{Coordinate Processing:}  
+    A processing layer that transforms the detected hand coordinates into robot workspace coordinates. This module also applies filtering and workspace constraints before updating the robot target pose.
+
+    \item \textbf{Robot Controller:}  
+    A Cartesian-space controller implemented using the SMC framework. The controller continuously updates the target end-effector pose of the UR5e robot.
+
+    \item \textbf{Gesture Control:}  
+    A gesture recognition layer that converts detected hand gestures into gripper commands. Open palm gestures open the gripper, while closed fist gestures close it.
+
+    \item \textbf{Safety Constraints:}  
+    A safety layer that prevents unsafe robot motions by limiting the allowed workspace of the end-effector.
+\end{itemize}
+
+\subsection{Controller Design}
+
+The controller structure is based on continuous Cartesian teleoperation. Instead of commanding robot joints directly, the operator controls the Cartesian motion of the robot end-effector through hand movement.
+
+The detected hand coordinates are continuously updated and transformed into robot target positions. These target positions are then sent to the SMC Cartesian controller, which computes the required robot motion.
+
+Continuous target updates were sent as a goal point and the controller chased the target goal position. This behavior has a side effect of being unstable, especially when non-spline-based motion planning was used for long movements. Small continuous updates resulted in smoother and more predictable teleoperation behavior. Larger movements produced unstable over correcting movements. Spline movements were predictable and stable but to slow and unresponsive so they were not implemented.
+
+The control loop also includes filtering and workspace validation before updating the robot target. This prevents unstable motion caused by noisy vision measurements and reduces the risk of collisions. A basic low pass filter implemented with aggressive filters. The low pass filter made the teleoperation less responsive but allowed smoother control. Later implementation removed the low pass filter for a more responsive control using a Kalman filter.
+
+\subsection{Single-Camera and Stereo Vision Approaches}
+
+Two different approaches for hand position estimation were tested during the project.
+
+The first implementation used a single camera and estimated depth from the apparent scale of the hand. The distance between hand landmarks was used as an approximate depth measurement. Although this approach was simple to implement, it was highly sensitive to changes in hand shape, hand rotation, and forward/backward motion. The resulting depth estimate was unstable and did not represent true 3D coordinates.
+
+To improve robustness, the system was redesigned as a stereo vision setup using two cameras. Stereo calibration was performed using a chessboard pattern and OpenCV stereo calibration tools. By combining synchronized images from two camera viewpoints, the system was able to estimate real 3D hand coordinates more reliably.
+
+\subsection{Threaded Runtime Architecture}
+
+The teleoperation system uses a multithreaded architecture to separate computer vision processing from robot control execution.
+
+The hand detection and stereo vision system run in a dedicated thread that continuously updates the latest detected hand coordinates and gestures. The robot controller runs independently and reads the newest available target pose during execution.
+
+This architecture improved responsiveness and prevented the robot controller from blocking while waiting for image processing operations.
+
+\section{Theory}
+\subsection{Stereo vision}
+Stereo vision is is a way of estimating the 3D coordinates of points by using images of the same object from different angles. Understanding computer vision begins with the camera matrix
+
+\begin{equation}
+P = K[R\ t]
+\label{eq:Camera matrix}
+\end{equation}
+
+where
+\begin{equation}
+K 
+=
+\begin{pmatrix}
+f_x & 0 & c_x\\
+0 & f_y & c_y\\
+0 & 0 & 1
+\end{pmatrix}, 
+R 
+=
+\begin{pmatrix}
+r_{11} & r_{12} & r_{13}\\
+r_{21} & r_{22} & r_{23}\\
+r_{31} & r_{32} & r_{33}
+\end{pmatrix},
+t 
+=
+\begin{pmatrix}
+t_1\\
+t_2\\
+t_3
+\end{pmatrix}
+\label{eq:Camera matrix components}
+\end{equation}
+
+\noindent Inutitively, K maps points from the camera coordinate system to pixel coordinates in the image, R describes the orientation of the camera relative to the world coordinate system and t describes the position offset between the world coordinate system and the camera coordinate system.
+
+\noindent The camera matrix projects 3D points X onto 2D image coordinates x such that
+
+\begin{equation}
+\lambda x = PX \textbf{, for some constant $\lambda$}
+\label{eq:Camera projection}
+\end{equation}
+
+\noindent Stereo vision is about doing the opposite: calculating the 3D point X from 2D image point x. With a single camera, one can estimate the 3D point from a 2D image point "up to scale". There is no sense of how far away the point is in 3D so it's essentially estimating a ray. The idea about binocular vision is to find the same image point from two different angles and find where the rays intersect. 
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.5\linewidth]{Skärmbild 2026-05-07 225334.png}
+    \caption{Intersection of rays}
+    \label{fig:placeholder}
+\end{figure}
+
+Conceptually, the pipeline is simply to estimate both camera matrices independently, and then use these to triangulate image points:
+\\
+ 
+\noindent If $X_i$ are known 3D points, and $x_i$ and $y_i$ are the corresponding 2D image projections we have  
+\begin{equation}
+    \begin{aligned}
+        \lambda_1 x_1 &= P_1X_1 \\ \lambda_2 y_2 &= P_2X_1 \\ &\vdots 
+    \end{aligned}    
+\label{eq:System of camera projection points}
+\end{equation}
+
+And in order to find P it can be expressed in matrix form and solved using least squares on the form $Ak = b$
+
+\begin{equation}
+\scriptsize
+\setlength{\arraycolsep}{3pt}
+\underbrace{
+\begin{pmatrix}
+\mathbf{X}_1^{T} & 0 & -x_1 & 0\\
+0 & \mathbf{X}_1^{T} & -y_1 & 0\\
+0 & 0 & -1 & 0\\
+
+\mathbf{X}_2^{T} & 0 & 0 & -x_2\\
+0 & \mathbf{X}_2^{T} & 0 & -y_2\\
+0 & 0 & 0 & -1\\
+\mathbf{X}_3^{T} & 0 & 0 & -x_3\\
+0 & \mathbf{X}_3^{T} & 0 & -y_3\\
+0 & 0 & 0 & -1\\
+\vdots & \vdots & \vdots & \vdots 
+\end{pmatrix}
+}_{A}
+\underbrace{
+\begin{pmatrix}
+\mathbf{P}_1 \\
+\mathbf{P}_2 \\
+\lambda_1 \\
+\lambda_2 \\
+\end{pmatrix}
+}_{\mathbf{k}}
+=
+\underbrace{
+\mathbf{0}
+}_{\mathbf{b}}
+\label{eq:Equations of matrix form to solve for P with least squares}
+\end{equation}
+
+
+When both cameras have been calculated, they can be used to estimate new 3D points from 2D image points by finding the least squares solution of
+\begin{equation}
+    \begin{aligned}
+        \lambda_1 x_1 &= PX_1 \\ \lambda_2 y_2 &= PX_1 \\ &\vdots 
+    \end{aligned}    
+\label{eq:System of camera projection points}
+\end{equation}
+
+Which is again solved using least squares the same way for X
+\begin{equation}
+\begin{pmatrix}
+P_1 & -x_1 & 0 & \\
+P_2 & 0 & -x_2 & \\
+\end{pmatrix}
+\begin{pmatrix}
+X\\
+\lambda_1\\
+\lambda_2\\
+\end{pmatrix}
+= 
+0
+\label{eq:Solving for 3D points using least squares}
+\end{equation}
+
+
+\subsection{Kalman filter}
+A Kalman filter is an optimal state estimator that estimates state values based on measurements and the state-space model itself. It assumes a state-space model on the form:
+\[
+x_{k+1} = \Phi x_k+\Gamma u_k+G\omega_k
+\]
+\[
+y_k = Cx_k+v_k.
+\]
+Where $x_k$ is the hidden state, $u_k$ is a known input, $y_k$ is the measured output, $\omega_k$ is process noise, $v_k$ is measurement noise and A,B,C describe the system dynamics. The assumptions are:
+\[
+\omega_k \sim N(0,R_1)
+\]
+\[
+v_k \sim N(0,R_2).
+\]
+Where $R_1$ and $R_2$ are the covariance matrices for the process and the and the measurements. The measurements are filtered for each time step according to:
+\[
+\Hat{x}_{k|k} = (I-L_kC)\Hat{x}_{k|k-1}+L_ky_k.
+\]
+And then a prediction is made for the next iteration:
+\[
+\Hat{x}_{k+1|k} = \Phi(I-L_kC)\Hat{x}_{k|k-1}+\Phi L_k y_k.
+\]
+
+$\Hat{x}$ are the estimated states. Each state estimation is dependent on the current measurement and the past prediction, so $L_k$ can be seen as a factor that compromises how much to trust the model vs. the measurement. In order to measure how "trustworthy" the measurements are, it takes the covariance matrix of the measurement $R_2$ into account according to:
+\[
+L_k = P_{pred,k} C^T (C P_{pred,k} C^T + R_{2}
+)^{-1}.
+\]
+Where P is the covariance update. Intuitively, the covariance update calculates how much the uncertainty should decrease each step given the measurement and the model. P can in turn be described as:
+\[
+P_{k|k} = P_{k|k-1} - L_{k} C P_{k|k-1}
+\]
+\[
+P_{k+1|k} = \Phi P_{k|k}\Phi^T + G R_1 G^T.
+\]
+In a finite-horizon Kalman filter, the covariance update is recalculated every time step. $P_k$ is independent of the measurements, so it eventually converges to a steady-state $P_\infty$. To simplify the implementation and also save computing power, the infinite-horizon Kalman filter may be used instead where the steady-state is calculated once instead of recalculating iteratively every step. In order to solve that, $P_{k|k}$ and $L_k$ is plugged into $P_{k+1|k}$, which yields the Riccati equation:
+\[
+P_{k+1|k} = 
+\]
+\[
+\Phi P_{k|k}\Phi^T + G R_1 G^T - \Phi P_{k|k} C^T(C P_{k|k} C^T + R_2)^{-1} C P_{k|k}\Phi^T.
+\]
+
+Setting $P_{k+1|k} = P_{k|k} = P_\infty$ then gives the steady-state solution:
+\[
+P_\infty =
+\Phi P_\infty\Phi^T + G R_1 G^T - \Phi P_\infty C^T(C P_{\infty} C^T + R_2)^{-1} C P_\infty\Phi^T.
+\]
+Which can be solved algebraically or numerically.
+
+\subsection{Robot controller}
+
+The current end-effector pose $T_w^e$ and the target pose $T_w^{goal}$ are used to compute a Cartesian pose error. This error is converted into a desired Cartesian velocity vector v, containing both translational and rotational velocity components. The robot Jacobian pseudo-inverse is then used to transform the Cartesian velocity into joint velocities according to equation \eqref{eq:kinematic} allowing the robot arm to move continuously toward the target pose.
+
+\begin{equation}
+T_w^e,\ T_w^{goal}
+\rightarrow
+\text{pose error}
+\rightarrow
+v
+\rightarrow
+J^{+}
+\rightarrow
+\dot{q}
+\label{eq:kinematic}
+\end{equation}
+
+The required joint velocities are then computed using inverse differential kinematics where $\dot{q}$ is the vector of joint velocities (contains the angular velocity for each robot joint), $J^+$ is the pseudo-inverse of the robot Jacobian matrix (maps joint velocities to end-effector Cartesian velocity), and v is the desired Cartesian velocity of the end-effector. This can be viewed in the equation \eqref{eq:qspeed}.
+
+\begin{equation}
+\dot{q} = J^+ v
+\label{eq:qspeed}
+\end{equation}
+
+\section{Implementation}
+% Here you describe how you implemented your learning or control design.
+
+\noindent The project is built up step by step. Starting with basic keyboard control just to get familiar with the robot, then moving to continuous motion control, and eventually connecting everything to live hand tracking using computer vision.
+
+\subsection{Hand detection}
+
+The hand detection task is composed of two sections. The first one handles locating the hand in 3D space, namely the hand's coordinates in space. The second section deals with determining the hand gesture to decide whether the gripper on the UR5e robot should be open or closed. 
+\\
+\\
+The main tool used for the hand detection is MediaPipe. This is a hand detection and gesture recognition model made by Google which in real-time tracks 21 landmarks (e.g. knuckles and wrist) on a hand. Figure \ref{fig:hand} below shows how MediaPipe defines the hand through points.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.45\textwidth]{hand.png}
+\caption{21 hand landmarks MediaPipe tracks}
+\label{fig:hand}
+\end{figure}
+
+\noindent The model is very lightweight and is therefore beneficial for the project, as it minimizes latency in the visual processing pipeline. By minimizing latency in the visual computing sections, results the final product to behave more predictable, and thus more usable. 
+\\
+\\
+This model was in the project incorporated using python, MediaPipe python package, and the python package OpenCV. Using MediaPipe is also well suited for this task since it provides coordinates in image coordinates for each respective hand landmark. One of the threads used is a python class \textit{ai\_detection\_thread.py}, which first opens the desired camera using OpenCV. Then the class forwards the image to the MediaPipe model, which in turn returns position of all landmark on the hand in the x and y normalized values. Having normalized values returned and used in processing is beneficial since it is easy to transform the coordinates from image-domain to the robots operational domain. The current hand gesture is also received at this step. 
+\\
+\\
+Another important step is the depth estimation from the camera to the hand. Real depth calculations can only be done using a depth camera or two separate cameras streaming from different angles. Two  solutions are provided, the first solution using only one camera, and the binocular solution which is currently used. 
+\\
+\\
+\subsubsection{Mono-ocular depth estimation}
+This is implemented by doing a relative depth estimate using 2 points on the hand. In the current solution, "0. WRIST" and "9. MIDDLE\_FINGER\_MCP" (refer to Figure \ref{fig:hand}) are used as the two points. The main idea with this method is to measure the distance between the points. If the distance is large from the camera point of view, then the hand is closer to the camera and vice versa if the distance is small. The calculation is done mathematically by getting two points $(x_1, y_1)$ and $(x_2, y_2)$ and calculating the Euclidean distance:
+
+\begin{equation}
+distance = \sqrt{(x_2 - x_1)^{2} + (y_2 -y_1)^{2}}.
+\label{eq:distance_formula}
+\end{equation}
+
+
+\noindent The distance is then normalized to produce a bounded depth estimate:
+
+\begin{equation}
+z = max(0 , min(1, \frac{distance - d_{min}}{d_{max} - d_{min}})),
+\label{eq:z_normalized}
+\end{equation}
+
+
+\noindent where $d_{min}$ and $d_{max}$ represent the determined minimum and maximum distance. Since these bounded values are used, the final version of the implementation has to configure this to the camera used. 
+\\
+\\
+\subsubsection{Stereo vision}
+\noindent 
+Expanding on the mono-ocular camera system, a binocular camera system was implemented. The OpenCV library was used, which uses conceptually similar but more refined methods to do the calibration and 3D estimation than what is explained in "4.1 Stereo vision". The library for example also takes the lens distortion into account. A chess board was used to calibrate the cameras, using the corners of the squares as point correspondences. 10 different pictures are taken, allowing for more robust calibration. The chess board also carries information about real world distances, allowing for actual 3D estimates with non-arbitrary scale. The point correspondences used for the triangulation are the landmarks given by MediaPipe. 
+
+
+\vspace{10}
+
+
+
+\\
+\\
+\noindent To improve robustness and reduce noise in the detected coordinates, a low-pass filter is applied. This smoothing step reduces jitter and ensures more stable control signals. The filtered position and depth values are then used as inputs to the robot control system.
+\\
+\\
+As for the hand gesture detection, MediaPipe has a built in gesture classification model bundle called GestureRecognizer. The classification model can recognize 7 different hand gestures or classify the hand gesture as unknown. For this project, the "closed fist" and "open palm" gestures were used to make the UR5e robot gripper close or open respectively. 
+\\
+\\
+The thread \textit{ai\_detection\_thread.py} mentioned above retrieves the detected hand gesture on every new loop. There are only two gestures (which are quite fundamentally different) that need to be detected, and no ambiguous hand gestures are allowed from the user. This lead to the decision that it is not necessary to implement a filter for the hand recognition, since it is not too jittery or noisy to function properly.
+
+\subsection{Dual-Camera System}
+
+The first version of the project used only one camera. Since a single camera cannot measure real depth directly, the z-coordinate was estimated using the scale of the hand in the image.
+
+The distance between two hand landmarks was used as a relative depth estimate. The estimated value was then normalized to generate a bounded depth coordinate.
+
+This method was simple to implement, but it was unstable in practice. The estimated depth changed not only when moving the hand forward or backward, but also when changing the hand shape or rotating the palm. This caused unstable robot motion.
+
+To solve this problem, the system was upgraded to a stereo vision setup using two cameras. The two cameras capture the hand from different angles, making it possible to estimate real 3D coordinates.
+
+The dual-camera setup introduced several new challenges. Both cameras had to be opened at the same time and synchronized correctly. Camera IDs were also different between computers, so a camera index that worked on one machine could fail on another.
+
+Stereo calibration was done using a chessboard pattern and OpenCV calibration tools. Multiple image pairs had to be captured where the chessboard was visible in both cameras at the same time. Good lighting and correct corner detection were important for accurate calibration.
+
+Another challenge was that the calculated 3D coordinates were very sensitive to small detection errors. Since the robot target position was updated continuously, even small coordinate changes could make the robot shake.
+
+The stereo vision system also had to be integrated with the robot controller. Since the computer vision system and the controller ran at different update speeds, synchronization problems sometimes appeared. To improve performance, the vision system was run in a separate thread while the controller continuously read the newest coordinates.
+
+Even though the stereo system required much more debugging and calibration work than the single-camera system, it produced much more stable and reliable depth estimation.
+
+\subsection{Robot Control}
+
+The robot controller was implemented in Python using the Simple Manipulator Control framework. The controller continuously updates the Cartesian target position of the UR5e robot according to the detected hand movement.
+
+A shared target pose object was used to pass updated coordinates from the computer vision thread to the robot controller. The control loop continuously reads the newest target position and sends updated commands to the robot.
+
+The project started with simple keyboard control to test robot communication and basic Cartesian movement. This made debugging easier before adding the computer vision system.
+
+\subsection{Real-Robot Control}
+
+Several practical problems appeared during testing on the real robot that were not visible in simulation.
+
+One major problem was noisy coordinate measurements from the vision system. Since the target pose was updated continuously, small coordinate changes caused visible robot shaking. To reduce this problem, smoothing was added before updating the target position.
+
+Another issue was that the camera coordinate system did not match the robot coordinate system. The detected hand coordinates therefore had to be remapped and scaled before being used as robot commands.
+
+Workspace limits also became necessary during testing. Without limits, the robot could move too low and hit the table, move too far forward, or enter unstable stretched configurations. Bounds were therefore added directly into the teleoperation controller.
+
+Another challenge was integrating the computer vision system with the robot controller. The vision pipeline and the robot controller updated at different speeds, which sometimes caused unstable behavior. A multithreaded structure was therefore used to separate image processing from robot control.
+
+\subsection{Kalman filter}
+A Kalman filter was implemented for the 3D coordinate estimation of the hand. It assumed the following state space model:
+\[
+x_{k+1}
+=
+\begin{pmatrix}
+1 & 0 & 0 & h & 0 & 0 \\
+0 & 1 & 0 & 0 & h & 0 \\
+0 & 0 & 1 & 0 & 0 & h \\
+0 & 0 & 0 & 1 & 0 & 0 \\
+0 & 0 & 0 & 0 & 1 & 0 \\
+0 & 0 & 0 & 0 & 0 & 1 \\
+\end{pmatrix}
+x_k
++
+\begin{pmatrix}
+\frac{h^2}{2} & 0 & 0\\
+0 & \frac{h^2}{2} & 0\\
+0 & 0 & \frac{h^2}{2}\\
+h & 0 & 0 \\
+0 & h & 0 \\
+0 & 0 & h \\
+\end{pmatrix}
+\omega_k
+\]
+\[
+y_k 
+=
+\begin{pmatrix}
+1 & 0 & 0 & 0 & 0 & 0 \\
+0 & 1 & 0 & 0 & 0 & 0 \\
+0 & 0 & 1 & 0 & 0 & 0 \\
+\end{pmatrix}
+x_k + v_k
+\]
+Where
+\[
+x_k 
+=
+\begin{pmatrix}
+p_x\\
+p_y\\
+p_z\\
+v_x\\
+v_y\\
+v_z\\
+\end{pmatrix}
+\]
+p is the position along that coordinate, v is the velocity and h is the sample time. Intuitively, the model assumes v is constant from one iteration to the next, and calculates the next position by integrating the velocity plus the last position. The model noise is assumed to be random acceleration, and the G matrix effectively integrates this to calculate the next position and velocity. The model noise covariance matrix itself cannot be measured, so a reasonable guess was made
+\[
+R_1
+=
+\begin{pmatrix}
+1 & 0 & 0 \\
+0 & 1 & 0 \\
+0 & 0 & 1 \\
+\end{pmatrix}
+\]
+This assumes that the noise is uncorrelated along the axes, and that it has a standard deviation (and variance) of 1. The covariance matrix for the measurements noise was measured directly by placing a hand completely still in front of a the cameras for 60 seconds and estimating its position. As the hand was completely still, any fluctuations in the estimated positions could be assumed to be measurement noise, and was calculated to be:
+\[
+R_2 
+=
+\begin{pmatrix}
+1.3196\cdot 10^{-4} & -7.6511\cdot 10^{-5} & -5.3124\cdot 10^{-4}\\
+-7.6511\cdot 10^{-5} &  4.5554\cdot 10^{-5} &  3.0917\cdot 10^{-4}\\
+-5.3124\cdot 10^{-4} &  3.0917\cdot 10^{-4} &  2.1450\cdot 10^{-3}\\
+\end{pmatrix}
+\]
+The covariance matrix suggests some correlation between axes, and a distinctly larger variance for the z-axis. A finite-horizon Kalman filter was then calculated based on the state-space model and covariance matrices, giving the Kalman gain:
+\[
+L
+=
+\begin{pmatrix}
+9.3165\cdot 10^{-1} &  1.6208\cdot 10^{-2} &  1.4207\cdot 10^{-1}\\
+1.6208\cdot 10^{-2} &  9.2619\cdot 10^{-1} & -7.9260\cdot 10^{-2}\\
+1.4207\cdot 10^{-1} & -7.9260\cdot 10^{-2} &  3.9527\cdot 10^{-1}\\
+1.8992\cdot 10^{1}  &  1.6844\cdot 10^{-1} &  4.4034\\
+1.6844\cdot 10^{-1} &  1.6580\cdot 10^{1}  & -2.1879\\
+4.4034  & -2.1879  &  2.5230
+\end{pmatrix}
+\]
+The Kalman estimations were updated in real-time like described under "4.1 Kalman filter". To handle missing detections from MediaPipe, the Kalman filter predictions were plugged in instead of the missing measurements $y$, effectively predicting where the and should be based on the model. 
+
+
+\section{Results}
+%If you need to use tables, Table~\ref{tab:extable} shows an example of how they can be typeset. For further details, see \cite{tablelatexwiki}.
+
+As can be seen by the following images the basic goal has been achieved. Jenga blocks can be picked up by a teleoperator and dropped into the cup.
+
+\begin{figure}[ht!]
+    \centering
+    \includegraphics[width=0.5\linewidth]{IMG_9682.jpg}
+    \caption{Teleoperator controlling the robot with a hand}
+    \label{fig:placeholder}
+\end{figure}
+
+\begin{figure}[ht!]
+    \centering
+    \includegraphics[width=0.5\linewidth]{IMG_9679.jpg}
+    \caption{Jenga block about to be picked up}
+    \label{fig:placeholder}
+\end{figure}
+
+\begin{figure}[ht!]
+    \centering
+    \includegraphics[width=0.5\linewidth]{IMG_9686.jpg}
+    \caption{A Jenga block that was picked up that is about to be dropped into the cup}
+    \label{fig:placeholder}
+\end{figure}
+
+\subsection{Hand detection}
+The 3D coordinate estimation of the hand was tested using one set of calibration pictures and one set of pictures of a hand.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\linewidth]{output.png}
+    \caption{Calibration pictures and pictures of a hand}
+    \label{fig:placeholder}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{image.png}
+    \caption{3D coordinate estimate of a hand}
+    \label{fig:placeholder}
+\end{figure}
+The estimation visualized in fig.7 turned out looking like a slightly distorted hand. The slight distortion was likely due to the fact that only one set of calibration pictures was used, and in this case the pictures were taken manually and thus not very well synchronized in time.
+
+
+\subsection{Controller}
+Currently the controller works well enough to calibrate the position of the robot arm. After calibration the robot arm can be told to go to any point in space. If the robot arm is told to do small movements it works well enough to control the robot arm with the current Kalman filter. There exists spacial limits to not allow the robot arm colliding with the table, itself or get stretched to far to assure safety of the robot arm breaking. It can also open and close the gripper by different hand gestures.
+
+The calibration and setup is however not intuitive enough for a new users.
+
+\subsection{Kalman filter}
+The Kalman filter was tested by recording the 3D coordinates of a completely still hand for 40 seconds. The Kalman filtered estimates were compared against the raw estimates.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=1\linewidth]{comparing_raw_kalman.png}
+    \caption{Comparison of noise for raw coordinate estimates and Kalman filtered estimates}
+    \label{fig:placeholder}
+\end{figure}
+
+Judging by the plot, the Kalman filter appears to reduce some noise, especially for the x and z-coordinate. This was also quantified by calculating the variance for each coordinate.
+
+\begin{table}[H]
+    \centering
+    \begin{tabular}{c|c|c}
+    Coordinate & $\sigma_{raw}^2$ & $\sigma_{Kalman}^2$ \\
+    X & $2.874\cdot10^{-6}$ & $1.931\cdot10^{-6}$\\
+    Y & $2.726\cdot10^{-6}$ & $2.705\cdot10^{-6}$\\
+    Z & $6.571\cdot10^{-5}$ & $4.365\cdot10^{-6}$\\
+    \end{tabular}
+    \caption{Table comparing variance of the measurement noise for all coordinates}
+    \label{tab:placeholder}
+\end{table}
+
+
+The Kalman filter indeed reduced variance for all coordinates, especially for the Z-coordinate.
+
+\section{Discussion}
+
+%Discuss the results and what you learned from the project.
+
+The main challenge of this project is figuring out how to translate hand movements into smooth, reliable robot commands. This can be achieved by capturing hand movements through a camera, converting the position of the hand to 3D coordinates. Converting the hand coordinates to robot actions. Planning a smooth robot gesture and finally sending the final input controls to the robot.
+\\
+\\
+A key difficulty here is that the vision system could be less than perfect. The hand detection model may occasionally produce false readings or lose track of the hand entirely, so the system needs to be designed to handle these cases gracefully without causing the robot to behave erratically.
+
+\subsection{Controller and Hand detection}
+Currently, the system is overly sensitive to noise caused by joint estimation errors. Even when the camera captures a perfectly steady hand, MediaPipe introduces minor tracking variations. This issue is compounded by topological ambiguity, human anatomy can be mapped to a digital skeleton in multiple ways. Because our controller tracks a single joint at the base of the hand, it is highly susceptible to the internal, black-box heuristics MediaPipe uses to estimate that specific point. The lack of visibility into how this joint is calculated directly contributes to the observed positional noise.
+
+This jitter caused by the model shows up in different ways in the program. One of which is the depth estimation. The jitter causes the points to shift from one frame to another, and since the depth estimation is dependent on the coordinates the estimations is very sensitive. This problem causes the robot to be less usable due to unpredictability caused by the model.
+
+A fundamental limitation of the stereo vision is the fact that the MediaPipe landmark estimations are used as point correspondences. Ideally, the point correspondences of the two cameras should refer to the exact same points in the world, however MediaPipe tries to estimate a "skeleton" within the hand, causing the landmarks to not necessarily land on the same point on the skin. This problem is reduced by placing the cameras closer to each other but has a drawback of estimating a less accurate noisy depth value. The point correspondence finding should therefore ideally be done with a feature matching model, although the MediaPipe-based correspondence assumption works sufficiently well for this implementation.
+
+The dual-camera system works better than a one-camera system. However, even though this two camera system produces a better estimation of a 3D position, it does require more computational power from the computer. An example if this is when the system has to use MediaPipe twice for similar pictures. This could make the system less responsive because the system updates the reference point less frequently, due to larger computation time. However, for this project a two camera system is preferred since it is more robust to changes. Moreover, optimization to the 3D estimation could make this method more responsive and easier to use.
+
+While this setup was sufficient for our minor project goal of picking up a Jenga block, high-precision teleoperation would require a more robust approach. This tracking error could be mitigated by deploying a multi-camera setup to average out joint estimation noise. Alternatively, the hand-estimation process could be bypassed entirely by utilizing physical optical markers on the operator, replacing algorithmic predictions with a highly accurate, deterministic ground truth. Alternatively to markers a simple motion tracking device could be used, for example a phone with built in motion sensors. This could stabilize movement to make it more accurate.
+
+A second major problem is non-spline controller that is used currently. Far robot points can cause heavy swinging motions where the robot arm does not move from point to point in a straight line. A spline controller could fix this error by forcing the robot to move through intermediate short distanced goal-points. This could force the robot to go in straight lines without wild swinging motions. But after implementation of the spline code heavy slowdowns was observed making the control very unresponsive. The correct fix would be to compute the inverse kinematics without swinging motions. The underlying inverse computations are not mapping correctly to 3D movements moving in straight lines. This would both fix the issue of unnecessarily computing splines and avoid swinging movements.
+
+\subsection{Kalman filter}
+For future improvements of the Kalman filter, instead of using the infinite-horizon covariance update $P_\infty$, the finite-horizon $P_k$ could have been used. Recalculating $P_k$ every iteration could potentially yield better accuracy initially before convergence.
+
+
+\appendix
+
+\section{Updated Project Plan}
+
+The original project plan was updated during the development process based on the practical challenges encountered during implementation and testing. Compared to the original schedule, more time was required for system integration, stereo vision calibration, coordinate filtering, and real robot testing.
+
+\begin{figure*}[t]
+\centering
+
+\resizebox{\textwidth}{!}{%
+
+\begin{ganttchart}[
+    hgrid=true,
+    vgrid={*{10}{draw=gray!60, dotted}},
+    x unit=1.8cm,
+    y unit chart=0.7cm,
+    title height=1,
+    title label font=\bfseries\large,
+    bar/.append style={fill=blue},
+    bar height=0.65,
+    bar label font=\normalsize,
+    bar label node/.append style={
+        align=left,
+        text width=5cm
+    }
+]{1}{11}
+
+\gantttitle{Gantt Chart -- Group B}{11} \\
+
+\gantttitle{Week 1}{1}
+\gantttitle{Week 2}{1}
+\gantttitle{Week 3}{1}
+\gantttitle{Week 4}{1}
+\gantttitle{Week 5}{1}
+\gantttitle{Week 6}{1}
+\gantttitle{Week 7}{1}
+\gantttitle{Week 8}{1}
+\gantttitle{Week 9}{1}
+\gantttitle{Week 10}{1}
+\gantttitle{Week 11}{1} \\
+
+\ganttbar{Setup, Docker, and SMC Learning}{1}{2} \\
+
+\ganttbar{Basic Keyboard Robot Control}{2}{2} \\
+
+\ganttbar{Continuous Control}{4}{6} \\
+
+\ganttbar{Mono-Camera Hand Tracking}{4}{5} \\
+
+\ganttbar{Coordinate Mapping and Filter}{7}{8} \\
+
+\ganttbar{Gesture Control}{6}{8} \\
+
+\ganttbar{Dual-camera System}{7}{8} \\
+
+\ganttbar{System Integration}{7}{10} \\
+
+\ganttbar{Real Robot Testing and Safety Constraints}{5}{10} \\
+
+\ganttbar{Optimization and Code-cleaning}{10}{11}
+
+\end{ganttchart}
+}
+
+\caption{Updated project schedule based on the actual implementation process.}
+\label{fig:updated_gantt}
+
+\end{figure*}
+
+\subsection*{Changes Compared to the Original Plan}
+
+Compared with the original project plan, several important changes were made during the implementation process.
+
+\begin{itemize}
+
+\item \textbf{Extended integration and testing phases:}  
+The original plan focused mainly on implementing the teleoperation pipeline within a shorter development cycle. During implementation, significantly more time was required for integration, debugging, and testing on the real robot. As a result, system integration and safety testing became major parts of the later project stages.
+
+\item \textbf{Transition from mono-camera depth estimation to dual-camera system:}  
+The initial design relied on mono-camera depth estimation using the relative distance between hand landmarks. Although simple to implement, the method was highly sensitive to hand rotation, hand shape changes, and noisy landmark detection. To improve robustness, the project was extended with a dual-camera stereo vision system capable of estimating real 3D coordinates.
+
+\item \textbf{More focus on coordinate filtering and stability:}  
+During real robot testing, noisy coordinate measurements caused unstable robot motion and visible shaking. Because of this, additional time was allocated to coordinate mapping, filtering, and workspace constraints to improve stability and safety.
+
+\item \textbf{Control development became incremental:}  
+Instead of directly implementing full vision-based teleoperation, the project evolved step by step. Development started with setup and learning, followed by basic keyboard control, continuous Cartesian control, mono-camera tracking, and finally stereo vision integration.
+
+\item \textbf{Additional optimization and code-cleaning stage:}  
+The final schedule includes dedicated time for optimization, debugging, and code cleanup. This stage was not emphasized in the original plan but became necessary due to the complexity of combining stereo vision, filtering, gesture recognition, and robot control into a stable teleoperation system.
+
+\end{itemize}
+
+\section{Project and Group Management}
+
+The group decided to divide the work into two different areas needed for a functioning teleoperational robot. One of the subgroups focuses on the vision aspect of the project, while the other focuses on the controlling aspect of the project. During the project, the group also at least once a week presents their solutions and discoveries and plan the weeks accordingly as needed. 
+
+
+\printbibliography
+\end{document}
+
+

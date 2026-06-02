@@ -1,0 +1,79 @@
+\documentclass{article}
+
+\usepackage[a4paper, margin=1in]{geometry}
+\usepackage[utf8]{inputenc}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{pgfgantt}
+\usepackage{float}
+
+\begin{document}
+
+\section*{Updated Project Plan}
+
+The original project plan was updated during the development process based on the practical challenges encountered during implementation and testing. Compared to the original schedule, more time was required for system integration, stereo vision calibration, coordinate filtering, and real robot testing.
+
+\begin{figure}[H]
+\centering
+
+\resizebox{\textwidth}{!}{%
+\begin{ganttchart}[
+    hgrid=true,
+    vgrid={*{10}{draw=gray!60, dotted}},
+    x unit=1.8cm,
+    y unit chart=0.7cm,
+    title height=1,
+    title label font=\bfseries\large,
+    bar/.append style={fill=blue},
+    bar height=0.65,
+    bar label font=\normalsize,
+    bar label node/.append style={
+        align=left,
+        text width=5cm
+    }
+]{1}{11}
+
+\gantttitle{Gantt Chart -- Group B}{11} \\
+
+\gantttitle{Week 1}{1}
+\gantttitle{Week 2}{1}
+\gantttitle{Week 3}{1}
+\gantttitle{Week 4}{1}
+\gantttitle{Week 5}{1}
+\gantttitle{Week 6}{1}
+\gantttitle{Week 7}{1}
+\gantttitle{Week 8}{1}
+\gantttitle{Week 9}{1}
+\gantttitle{Week 10}{1}
+\gantttitle{Week 11}{1} \\
+
+\ganttbar{Setup, Docker, and SMC Learning}{1}{2} \\
+\ganttbar{Basic Keyboard Robot Control}{2}{2} \\
+\ganttbar{Continuous Control}{4}{6} \\
+\ganttbar{Mono-Camera Hand Tracking}{4}{5} \\
+\ganttbar{Coordinate Mapping and Filter}{7}{8} \\
+\ganttbar{Gesture Control}{6}{8} \\
+\ganttbar{Dual-camera system}{7}{8} \\
+\ganttbar{System Integration}{7}{10} \\
+\ganttbar{Real Robot Testing and Safety Constraints}{5}{10} \\
+\ganttbar{Optimization and code-cleaning}{10}{11}
+
+\end{ganttchart}%
+}
+
+\caption{Updated project schedule based on the actual implementation process.}
+\label{fig:updated_gantt}
+
+\end{figure}
+
+\subsection*{Changes Compared to the Original Plan}
+
+Compared with the original plan, the updated plan extends the timeline to 11 weeks and places more emphasis on integration, calibration, filtering, and real robot testing. The main reason is that the project became more complex after moving from a single-camera approach to a stereo vision system.
+
+The original single-camera method estimated depth from the apparent size of the hand. During testing, this approach was found to be sensitive to hand shape, rotation, and small detection errors. Therefore, the project was redesigned to use two cameras and stereo calibration in order to estimate real 3D hand coordinates.
+
+The project also required more time for connecting the computer vision system with the robot controller. The vision pipeline and robot controller run at different update speeds, so multithreading, coordinate filtering, and workspace constraints were added to make the system more stable and safer.
+
+Overall, the updated schedule reflects a more realistic development process. The work progressed from setup and basic robot control, to continuous Cartesian control, then to hand tracking, stereo vision, coordinate mapping, system integration, real robot testing, and final optimization.
+
+\end{document}
