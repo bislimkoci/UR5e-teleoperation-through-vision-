@@ -1,7 +1,129 @@
-Make sure that it is very easy to understand how to both compile and get the source code to run on your platform, including complete setup and build instructions of dependencies, such as openCV. These instructions are preferably written in the README file in the root folder of the project, using markdown. Include a picture and a short description of your finished project in this file as well).
+# UR5e Teleoperation Using Hand Tracking
 
-It is not possible to commit empty folders to git. If you still want to commit an empty folder, a quite common technique to add files called .gitkeep in the empty folders.
+![Project Demo](report/IMG_9679.jpg)
+![Project Demo](report/IMG_9682.jpg)
 
-Try to keep your git-repository clean. As a rule-of-thumb, do not check in files that can be generated from the code in the repository, e.g., compiled binaries. In principle, neither pdf-files which are generated from the TeX-code should be checked in. However, do check in final versions of your reports, presentations and all other documentation - these are the same documents that go into the shared git repo.
 
-To help you to avoid checking in files that are not needed, the .gitignore contains rules for which files that will not be added to git by default. If you explicitly add a specific file, it will be added regardless of the rules in the .gitignore file.
+## Project Overview
+
+This project enables teleoperation of a **UR5e robotic arm** using real-time hand tracking. The system uses **MediaPipe** and a stereo camera setup consisting of two closely positioned cameras to estimate hand movements in 3D space. These movements are then translated into robot commands, allowing a user to control the robot arm naturally with their hand.
+
+The project includes:
+
+* Real-time hand tracking using MediaPipe
+* Stereo camera calibration and coordinate estimation
+* Kalman filtering for smoother tracking
+* Communication with a UR5e robot
+* Support for an OnRobot gripper
+
+---
+
+## System Requirements
+
+### Hardware
+
+* UR5e Robot Arm
+* Two USB Cameras
+* Computer running Linux
+* Network connection to the robot
+* Chessboard
+
+### Software
+
+* Python 3.8+
+* OpenCV
+* MediaPipe
+* NumPy
+* Simple Manipulator Control Library
+
+---
+
+## Installation
+
+### 1. Clone the Repository
+
+```bash
+git clone <repository-url>
+cd <project-folder>
+```
+
+
+### 2. Create a Python Virtual Environment
+```bash
+python3 -m venv venv
+source venv/bin/activate
+```
+
+### 3. Install Dependencies
+
+Install the required Python packages:
+
+```bash
+pip install opencv-python
+pip install mediapipe
+pip install numpy
+```
+
+Install the **Simple Manipulator Control** library according to its installation instructions, and download the dependencies needed for this software.
+
+---
+
+## 4. Camera Calibration
+
+Before teleoperation can be started, the stereo camera system and Kalman filter must be calibrated.
+
+Run:
+
+```bash
+python3 src/sample_coords.py
+```
+
+The calibration process will collect sample coordinates and generate a calibration file (`.npz`).
+
+Use the chessboard and put align the chessboards so that it collects 9 sample points, from top left to bottom right.
+
+---
+
+## 5. Running the Teleoperation System
+
+After calibration has finished, start the teleoperation program:
+
+```bash
+python3 teleoperate.py --real --robot_ip 192.168.1.150 --no-plotter --gripper=onrobot
+```
+
+### Startup Procedure
+
+1. The program will connect to the robot.
+2. You will be asked to center the robot.
+3. Use the following keys to move the robot:
+
+| Key | Direction |
+| --- | --------- |
+| W   | Forward   |
+| S   | Backward  |
+| A   | Left      |
+| D   | Right     |
+| Q   | Up        |
+| E   | Down      |
+
+4. Press **Enter** when the robot is centered.
+5. Place your hand in the center of the cameras' field of view.
+6. Press **Enter** again.
+7. The robot will begin following your hand movements.
+
+
+
+---
+
+
+
+## Authors
+
+* Jinxiao Wan
+* Linnéa Westlin
+* Sahand Hesar
+* Bislim Koci
+* Axel Lundquist
+
+
