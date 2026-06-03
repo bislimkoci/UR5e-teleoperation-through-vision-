@@ -245,7 +245,7 @@ t_3
     \centering
     \includegraphics[width=0.5\linewidth]{Skärmbild 2026-05-07 225334.png}
     \caption{Intersection of rays}
-    \label{fig:placeholder}
+    \label{fig:intersection}
 \end{figure}
 
 Conceptually, the pipeline is simply to estimate both camera matrices independently, and then use these to triangulate image points:
@@ -328,7 +328,7 @@ x_{k+1} = \Phi x_k+\Gamma u_k+G\omega_k
 \[
 y_k = Cx_k+v_k.
 \]
-Where $x_k$ is the hidden state, $u_k$ is a known input, $y_k$ is the measured output, $\omega_k$ is process noise, $v_k$ is measurement noise and A,B,C describe the system dynamics. The assumptions are:
+Where $x_k$ are the states, $u_k$ is a known input, $y_k$ is the measured output, $\omega_k$ is process noise, $v_k$ is measurement noise and $\Phi$, $\Gamma$, C describe the system dynamics. The assumptions are:
 \[
 \omega_k \sim N(0,R_1)
 \]
@@ -447,6 +447,9 @@ z = max(0 , min(1, \frac{distance - d_{min}}{d_{max} - d_{min}})),
 \noindent 
 Expanding on the mono-ocular camera system, a binocular camera system was implemented. The OpenCV library was used, which uses conceptually similar but more refined methods to do the calibration and 3D estimation than what is explained in "4.1 Stereo vision". The library for example also takes the lens distortion into account. A chess board was used to calibrate the cameras, using the corners of the squares as point correspondences. 10 different pictures are taken, allowing for more robust calibration. The chess board also carries information about real world distances, allowing for actual 3D estimates with non-arbitrary scale. The point correspondences used for the triangulation are the landmarks given by MediaPipe. 
 
+\vspace{10}
+
+The fact that the MediaPipe landmarks are used as point correspondences may introduce a source of uncertainty worth clearing up. Normally, the point correspondences of the two cameras would refer to the exact same points in the world, and the 3D point would be calculated by finding the intersection point of the two rays like shown in Figure~\ref{fig:intersection}. However, MediaPipe tries to estimate a "skeleton" within the hand, causing the landmarks to not necessarily land on the same point on the skin. This is however not a problem as the rays from which the intersection point is calculated would point directly towards the point of interest within the hand, causing the intersection to be at that point. 
 
 \vspace{10}
 
@@ -675,9 +678,9 @@ A key difficulty here is that the vision system could be less than perfect. The 
 \subsection{Controller and Hand detection}
 Currently, the system is overly sensitive to noise caused by joint estimation errors. Even when the camera captures a perfectly steady hand, MediaPipe introduces minor tracking variations. This issue is compounded by topological ambiguity, human anatomy can be mapped to a digital skeleton in multiple ways. Because our controller tracks a single joint at the base of the hand, it is highly susceptible to the internal, black-box heuristics MediaPipe uses to estimate that specific point. The lack of visibility into how this joint is calculated directly contributes to the observed positional noise.
 
-This jitter caused by the model shows up in different ways in the program. One of which is the depth estimation. The jitter causes the points to shift from one frame to another, and since the depth estimation is dependent on the coordinates the estimations is very sensitive. This problem causes the robot to be less usable due to unpredictability caused by the model.
+Another reason for the positional noise was the synchronization between the cameras. The cameras were only synchronized by software. The program just fetched the next frame from each camera as quickly as possible, and there was no real way of knowing when the frames were captured by the cameras, only when they were received by the computer. Small time discrepancies likely yielded minor errors for the point correspondences causing the noise. The way to improve this in the future would be to use camera modules that are hardware synchronized.
 
-A fundamental limitation of the stereo vision is the fact that the MediaPipe landmark estimations are used as point correspondences. Ideally, the point correspondences of the two cameras should refer to the exact same points in the world, however MediaPipe tries to estimate a "skeleton" within the hand, causing the landmarks to not necessarily land on the same point on the skin. This problem is reduced by placing the cameras closer to each other but has a drawback of estimating a less accurate noisy depth value. The point correspondence finding should therefore ideally be done with a feature matching model, although the MediaPipe-based correspondence assumption works sufficiently well for this implementation.
+This jitter caused by the model shows up in different ways in the program. One of which is the depth estimation. The jitter causes the points to shift from one frame to another, and since the depth estimation is dependent on the coordinates the estimations is very sensitive. This problem causes the robot to be less usable due to unpredictability caused by the model.
 
 The dual-camera system works better than a one-camera system. However, even though this two camera system produces a better estimation of a 3D position, it does require more computational power from the computer. An example if this is when the system has to use MediaPipe twice for similar pictures. This could make the system less responsive because the system updates the reference point less frequently, due to larger computation time. However, for this project a two camera system is preferred since it is more robust to changes. Moreover, optimization to the 3D estimation could make this method more responsive and easier to use.
 
